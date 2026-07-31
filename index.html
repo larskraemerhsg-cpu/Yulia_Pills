@@ -1,0 +1,674 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Doses">
+<meta name="theme-color" content="#E7EBE3">
+<title>Doses</title>
+
+<style>
+  :root {
+    --paper: #E7EBE3;
+    --card: #F7F9F4;
+    --ink: #1B2620;
+    --ink-soft: #5D6E63;
+    --ink-faint: #93A197;
+    --line: #CCD6C9;
+    --sage: #7E9A88;
+    --taken: #3F7355;
+    --due: #A96B15;
+    --due-tint: #F3E4CC;
+    --radius: 14px;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+             calc(env(safe-area-inset-bottom) + 84px) env(safe-area-inset-left);
+    min-height: 100vh;
+  }
+
+  .wrap { max-width: 560px; margin: 0 auto; padding: 22px 18px 0; }
+
+  /* ---------- header ---------- */
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 6px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin: 0 0 22px;
+  }
+  h1 em { font-style: italic; color: var(--taken); }
+  h1 .amber { font-style: italic; color: var(--due); }
+
+  /* ---------- the day spine ---------- */
+  .spine { position: relative; margin: 0 0 8px; padding-left: 34px; }
+  .spine::before {
+    content: "";
+    position: absolute;
+    left: 10px; top: 8px; bottom: 8px;
+    width: 1px;
+    background: var(--line);
+  }
+
+  .dose {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 13px 14px;
+    margin: 0 0 10px;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: transform .15s ease, background .2s ease, border-color .2s ease;
+  }
+  .dose:active { transform: scale(0.985); }
+  .dose:focus-visible { outline: 2px solid var(--taken); outline-offset: 2px; }
+
+  /* the marker sitting on the spine */
+  .dose::before {
+    content: "";
+    position: absolute;
+    left: -29px; top: 50%;
+    width: 11px; height: 11px;
+    margin-top: -5.5px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: 0 0 0 4px var(--paper);
+  }
+  .dose.is-due::before { border-color: var(--due); border-width: 2px; }
+  .dose.is-taken::before { background: var(--taken); border-color: var(--taken); }
+
+  .dose.is-due { border-color: #DFC79C; background: #FDF8EF; }
+  .dose.is-taken { background: transparent; border-color: transparent; }
+  .dose.is-taken .name { color: var(--ink-soft); }
+  .dose.is-taken .time { color: var(--ink-faint); }
+
+  .time {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+    min-width: 52px;
+  }
+  .body { flex: 1; min-width: 0; }
+  .name {
+    font-size: 16px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sub { font-size: 12.5px; color: var(--ink-faint); margin-top: 2px; }
+  .sub .stamp { color: var(--taken); }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: var(--due-tint);
+    color: var(--due);
+  }
+  .check {
+    width: 22px; height: 22px;
+    flex: none;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    display: grid;
+    place-items: center;
+  }
+  .is-taken .check { background: var(--taken); border-color: var(--taken); }
+  .is-due .check { border-color: var(--due); }
+  .check svg { width: 12px; height: 12px; opacity: 0; }
+  .is-taken .check svg { opacity: 1; }
+  .check path {
+    stroke: #fff; stroke-width: 2.4; fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 20; stroke-dashoffset: 0;
+  }
+  .is-taken .check path { animation: draw .28s ease-out; }
+  @keyframes draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+
+  /* the "now" line — the signature of the day view */
+  .now {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 2px 0 12px;
+    color: var(--due);
+  }
+  .now::before {
+    content: "";
+    position: absolute;
+    left: -29px; top: 50%;
+    width: 11px; height: 11px;
+    margin-top: -5.5px;
+    border-radius: 50%;
+    background: var(--due);
+    box-shadow: 0 0 0 4px var(--paper), 0 0 0 6px rgba(169,107,21,.22);
+  }
+  .now .rule { flex: 1; height: 1px; background: #DFC79C; }
+  .now span {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- shared pieces ---------- */
+  .empty {
+    background: var(--card);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 26px 20px;
+    text-align: center;
+  }
+  .empty p { margin: 0 0 16px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.5; }
+
+  button.btn {
+    font: inherit;
+    font-size: 15px;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    background: var(--taken);
+    color: #fff;
+    cursor: pointer;
+  }
+  button.btn.ghost {
+    background: transparent;
+    color: var(--taken);
+    border: 1px solid var(--line);
+  }
+  button.btn.danger { background: transparent; color: #A8402F; border: 1px solid #E0C4BE; }
+  button.btn:active { opacity: .8; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .card h3 { font-family: var(--serif); font-weight: 400; font-size: 19px; margin: 0 0 2px; }
+  .card .meta { font-size: 13px; color: var(--ink-faint); }
+  .card .times { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    padding: 5px 9px;
+    border-radius: 7px;
+    background: #E6EDE5;
+    color: var(--taken);
+  }
+  .chip button {
+    all: unset;
+    margin-left: 6px;
+    color: var(--ink-faint);
+    cursor: pointer;
+  }
+  .row-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .row-actions .btn { padding: 9px 14px; font-size: 14px; }
+
+  label.field { display: block; margin-bottom: 12px; }
+  label.field span {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 6px;
+  }
+  input[type=text], input[type=time] {
+    font: inherit;
+    font-size: 16px; /* keeps iOS from zooming */
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+  }
+  input:focus { outline: 2px solid var(--sage); outline-offset: -1px; }
+
+  /* ---------- history ---------- */
+  .hist { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); }
+  .hist:last-child { border-bottom: none; }
+  .hist .d { font-family: var(--mono); font-size: 12.5px; color: var(--ink-soft); width: 74px; }
+  .hist .dots { display: flex; gap: 5px; flex: 1; flex-wrap: wrap; }
+  .hist .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line); }
+  .hist .dot.on { background: var(--taken); border-color: var(--taken); }
+  .hist .n { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); }
+
+  /* ---------- tab bar ---------- */
+  nav {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(231,235,227,.88);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+  }
+  nav button {
+    all: unset;
+    flex: 1;
+    max-width: 160px;
+    text-align: center;
+    padding: 10px 6px;
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  nav button[aria-current=page] { background: var(--card); color: var(--ink); }
+
+  /* ---------- toast ---------- */
+  #toast {
+    position: fixed;
+    left: 50%; bottom: calc(96px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 12px);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--ink);
+    color: #EDF1EA;
+    padding: 11px 14px;
+    border-radius: 11px;
+    font-size: 13.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    z-index: 20;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #toast button { all: unset; color: #A9CBB4; cursor: pointer; font-weight: 600; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="wrap">
+  <p class="eyebrow" id="eyebrow"></p>
+  <h1 id="headline"></h1>
+  <div id="view"></div>
+</div>
+
+<nav>
+  <button data-tab="today" aria-current="page">Today</button>
+  <button data-tab="meds">Medicines</button>
+  <button data-tab="history">History</button>
+</nav>
+
+<div id="toast"><span id="toast-text"></span><button id="toast-undo">Undo</button></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- storage: works inside Claude and as a saved file ------- */
+  var KEY = "doses:v1";
+  var store = {
+    get: async function () {
+      if (window.storage) {
+        try { var r = await window.storage.get(KEY); return r ? r.value : null; } catch (e) {}
+      }
+      try { return localStorage.getItem(KEY); } catch (e) { return null; }
+    },
+    set: async function (val) {
+      if (window.storage) {
+        try { await window.storage.set(KEY, val); return; } catch (e) {}
+      }
+      try { localStorage.setItem(KEY, val); } catch (e) {}
+    }
+  };
+
+  var data = { meds: [], log: {} };
+  var tab = "today";
+  var lastUndo = null;
+  var toastTimer = null;
+
+  /* ---------------- helpers ---------------------------------------------- */
+  function dayKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+           "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function fmtTime(hhmm) {
+    var p = hhmm.split(":");
+    var d = new Date();
+    d.setHours(+p[0], +p[1], 0, 0);
+    return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  function fmtStamp(iso) {
+    return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  function minutesNow() {
+    var d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  }
+  function toMinutes(hhmm) {
+    var p = hhmm.split(":");
+    return +p[0] * 60 + +p[1];
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function slots() {
+    var out = [];
+    data.meds.forEach(function (m) {
+      m.times.forEach(function (t) { out.push({ med: m, time: t }); });
+    });
+    out.sort(function (a, b) { return toMinutes(a.time) - toMinutes(b.time); });
+    return out;
+  }
+  function taken(dateKey, medId, time) {
+    var day = data.log[dateKey];
+    return day ? day[medId + "|" + time] : null;
+  }
+  async function save() {
+    // keep the log to the last 60 days so it never grows unbounded
+    var cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 60);
+    var min = dayKey(cutoff);
+    Object.keys(data.log).forEach(function (k) { if (k < min) delete data.log[k]; });
+    await store.set(JSON.stringify(data));
+  }
+
+  /* ---------------- actions ----------------------------------------------- */
+  async function toggle(medId, time) {
+    var k = dayKey();
+    data.log[k] = data.log[k] || {};
+    var id = medId + "|" + time;
+    if (data.log[k][id]) {
+      delete data.log[k][id];
+      toast("Unmarked");
+      lastUndo = null;
+    } else {
+      var stamp = new Date().toISOString();
+      data.log[k][id] = stamp;
+      lastUndo = { day: k, id: id };
+      toast("Logged at " + fmtStamp(stamp), true);
+    }
+    await save();
+    render();
+  }
+
+  function toast(text, withUndo) {
+    var el = document.getElementById("toast");
+    document.getElementById("toast-text").textContent = text;
+    document.getElementById("toast-undo").style.display = withUndo ? "" : "none";
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 5000);
+  }
+
+  document.getElementById("toast-undo").onclick = async function () {
+    if (!lastUndo) return;
+    if (data.log[lastUndo.day]) delete data.log[lastUndo.day][lastUndo.id];
+    lastUndo = null;
+    document.getElementById("toast").classList.remove("show");
+    await save();
+    render();
+  };
+
+  /* ---------------- views -------------------------------------------------- */
+  function renderToday() {
+    var list = slots();
+    var k = dayKey();
+    var done = list.filter(function (s) { return taken(k, s.med.id, s.time); }).length;
+    var now = minutesNow();
+
+    document.getElementById("eyebrow").textContent =
+      new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+
+    if (!list.length) {
+      document.getElementById("headline").innerHTML = "Nothing scheduled <em>yet</em>";
+      return '<div class="empty"><p>Add a medicine and the times of day it should be taken. It will show up here as a checklist.</p>' +
+             '<button class="btn" data-go="meds">Add a medicine</button></div>';
+    }
+
+    var left = list.length - done;
+    document.getElementById("headline").innerHTML = done === list.length
+      ? "All done for <em>today</em>"
+      : String(left) + " still to take <span class=\"amber\">today</span>";
+
+    var html = '<div class="spine">';
+    var placed = false;
+    list.forEach(function (s) {
+      var t = taken(k, s.med.id, s.time);
+      var mins = toMinutes(s.time);
+      if (!placed && mins > now) {
+        html += '<div class="now"><span>Now</span><div class="rule"></div></div>';
+        placed = true;
+      }
+      var overdue = !t && mins <= now;
+      var cls = "dose" + (t ? " is-taken" : overdue ? " is-due" : "");
+      html += '<button class="' + cls + '" data-med="' + s.med.id + '" data-time="' + s.time + '">' +
+              '<span class="time">' + fmtTime(s.time) + '</span>' +
+              '<span class="body"><span class="name">' + esc(s.med.name) + '</span>' +
+              '<span class="sub">' + esc(s.med.dose || "") +
+              (t ? (s.med.dose ? " · " : "") + '<span class="stamp">taken ' + fmtStamp(t) + '</span>' : "") +
+              '</span></span>' +
+              (overdue ? '<span class="tag">Due</span>' : "") +
+              '<span class="check"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg></span>' +
+              '</button>';
+    });
+    if (!placed) html += '<div class="now"><span>Now</span><div class="rule"></div></div>';
+    html += '</div>';
+    return html;
+  }
+
+  function renderMeds() {
+    document.getElementById("eyebrow").textContent = "Setup";
+    document.getElementById("headline").innerHTML = "Medicines";
+
+    var html = "";
+    if (!data.meds.length) {
+      html += '<div class="empty"><p>No medicines added.</p></div>';
+    }
+    data.meds.forEach(function (m) {
+      html += '<div class="card"><h3>' + esc(m.name) + '</h3>' +
+              '<div class="meta">' + esc(m.dose || "—") + ' · ' + m.times.length +
+              (m.times.length === 1 ? " time a day" : " times a day") + '</div>' +
+              '<div class="times">' +
+              m.times.map(function (t) { return '<span class="chip">' + fmtTime(t) + '</span>'; }).join("") +
+              '</div><div class="row-actions">' +
+              '<button class="btn ghost" data-edit="' + m.id + '">Edit</button>' +
+              '<button class="btn danger" data-del="' + m.id + '">Delete</button>' +
+              '</div></div>';
+    });
+    html += '<button class="btn" data-new="1" style="width:100%;margin-top:6px">Add a medicine</button>';
+    return html;
+  }
+
+  function renderForm(med) {
+    document.getElementById("eyebrow").textContent = med ? "Edit" : "New";
+    document.getElementById("headline").innerHTML = med ? esc(med.name) : "Add a medicine";
+    var times = med ? med.times.slice() : ["08:00"];
+    formTimes = times;
+    editingId = med ? med.id : null;
+
+    return '<div class="card">' +
+      '<label class="field"><span>Name</span><input type="text" id="f-name" placeholder="e.g. Iron tablets" value="' +
+        (med ? esc(med.name) : "") + '"></label>' +
+      '<label class="field"><span>How many each time</span><input type="text" id="f-dose" placeholder="e.g. 2 tablets" value="' +
+        (med ? esc(med.dose || "") : "") + '"></label>' +
+      '<div class="field"><span style="display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px">Times of day</span>' +
+      '<div class="times" id="f-times"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><input type="time" id="f-newtime" value="12:00">' +
+      '<button class="btn ghost" id="f-addtime" style="white-space:nowrap">Add time</button></div></div>' +
+      '<div class="row-actions"><button class="btn" id="f-save">Save</button>' +
+      '<button class="btn ghost" data-go="meds">Cancel</button></div></div>';
+  }
+
+  function renderHistory() {
+    document.getElementById("eyebrow").textContent = "Last 14 days";
+    document.getElementById("headline").innerHTML = "History";
+    var list = slots();
+    if (!list.length) return '<div class="empty"><p>Nothing logged yet.</p></div>';
+
+    var html = '<div class="card">';
+    for (var i = 0; i < 14; i++) {
+      var d = new Date();
+      d.setDate(d.getDate() - i);
+      var k = dayKey(d);
+      var dots = list.map(function (s) {
+        return '<span class="dot' + (taken(k, s.med.id, s.time) ? " on" : "") + '"></span>';
+      }).join("");
+      var n = list.filter(function (s) { return taken(k, s.med.id, s.time); }).length;
+      html += '<div class="hist"><span class="d">' +
+              (i === 0 ? "Today" : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })) +
+              '</span><span class="dots">' + dots + '</span>' +
+              '<span class="n">' + n + '/' + list.length + '</span></div>';
+    }
+    html += '</div><p style="font-size:12.5px;color:var(--ink-faint);padding:0 4px">Compared against the current schedule.</p>';
+    return html;
+  }
+
+  var formTimes = [];
+  var editingId = null;
+
+  function paintFormTimes() {
+    var box = document.getElementById("f-times");
+    if (!box) return;
+    box.innerHTML = formTimes.length
+      ? formTimes.map(function (t, i) {
+          return '<span class="chip">' + fmtTime(t) + '<button data-rmtime="' + i + '" aria-label="Remove">✕</button></span>';
+        }).join("")
+      : '<span style="font-size:13px;color:var(--ink-faint)">No times added yet.</span>';
+  }
+
+  function render() {
+    var view = document.getElementById("view");
+    if (tab === "today") view.innerHTML = renderToday();
+    else if (tab === "meds") view.innerHTML = renderMeds();
+    else if (tab === "history") view.innerHTML = renderHistory();
+    else if (tab === "form") { view.innerHTML = renderForm(data.meds.find(function (m) { return m.id === editingId; })); paintFormTimes(); }
+
+    document.querySelectorAll("nav button").forEach(function (b) {
+      if (b.dataset.tab === tab || (tab === "form" && b.dataset.tab === "meds")) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+  }
+
+  /* ---------------- events -------------------------------------------------- */
+  document.querySelector("nav").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-tab]");
+    if (!b) return;
+    tab = b.dataset.tab;
+    editingId = null;
+    render();
+  });
+
+  document.getElementById("view").addEventListener("click", async function (e) {
+    var el;
+
+    if ((el = e.target.closest(".dose"))) return toggle(el.dataset.med, el.dataset.time);
+
+    if ((el = e.target.closest("[data-go]"))) { tab = el.dataset.go; editingId = null; return render(); }
+
+    if (e.target.closest("[data-new]")) { editingId = null; tab = "form"; render(); paintFormTimes(); return; }
+
+    if ((el = e.target.closest("[data-edit]"))) { editingId = el.dataset.edit; tab = "form"; render(); paintFormTimes(); return; }
+
+    if ((el = e.target.closest("[data-del]"))) {
+      var m = data.meds.find(function (x) { return x.id === el.dataset.del; });
+      if (m && confirm("Delete " + m.name + "? Past entries stay in history.")) {
+        data.meds = data.meds.filter(function (x) { return x.id !== el.dataset.del; });
+        await save();
+        render();
+      }
+      return;
+    }
+
+    if ((el = e.target.closest("[data-rmtime]"))) {
+      formTimes.splice(+el.dataset.rmtime, 1);
+      return paintFormTimes();
+    }
+
+    if (e.target.id === "f-addtime") {
+      var v = document.getElementById("f-newtime").value;
+      if (v && formTimes.indexOf(v) === -1) {
+        formTimes.push(v);
+        formTimes.sort(function (a, b) { return toMinutes(a) - toMinutes(b); });
+      }
+      return paintFormTimes();
+    }
+
+    if (e.target.id === "f-save") {
+      var name = document.getElementById("f-name").value.trim();
+      var dose = document.getElementById("f-dose").value.trim();
+      if (!name) { alert("Give the medicine a name so it can be told apart on the list."); return; }
+      if (!formTimes.length) { alert("Add at least one time of day."); return; }
+      if (editingId) {
+        var med = data.meds.find(function (x) { return x.id === editingId; });
+        med.name = name; med.dose = dose; med.times = formTimes.slice();
+      } else {
+        data.meds.push({
+          id: "m" + Date.now().toString(36),
+          name: name, dose: dose, times: formTimes.slice()
+        });
+      }
+      await save();
+      tab = "today";
+      editingId = null;
+      return render();
+    }
+  });
+
+  // roll over to the new day / refresh "now" when she comes back to the app
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && (tab === "today" || tab === "history")) render();
+  });
+  setInterval(function () { if (tab === "today") render(); }, 60000);
+
+  /* ---------------- boot ---------------------------------------------------- */
+  (async function () {
+    var raw = await store.get();
+    if (raw) { try { data = JSON.parse(raw); } catch (e) {} }
+    data.meds = data.meds || [];
+    data.log = data.log || {};
+    render();
+  })();
+})();
+</script>
